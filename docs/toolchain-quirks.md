@@ -34,3 +34,12 @@
 | 模型返回的引文对不上页面原文 | 多数是模型把两处原文拼接或改写了。C2 会把这条结论降为「不确定」，不改数据；在 PR 或待处理 Issue 里对照 artifact 里的页面文本人工判断 | ci-verification.md §6 |
 | `Avatar` 显示「Q国」这类两个字符 | 它默认取首词第一个字加末词第一个字。把要显示的字作为 `children` 显式传给 `AvatarFallback` | research.md F9a |
 | 用 `Stamp` 显示中文得到空白或缺字 | 它的字取自内置字形表，没有汉字。中文标记用 `Badge` | research.md F9c |
+| Looseleaf 页面是白底，卡片、按钮都是黑色实心块 | 样式表里没有基础调色板。只用注册表条目的 `css` 拼样式表会缺 `--ll-desk`、`--ll-paper`、`--ll-ink` 等变量。改用本地克隆里的原版 `src/styles/looseleaf.css` | research.md F18 |
+| 中文字体设了但不生效，`.font-hand` 里还是 `Bradley Hand, cursive` | `@theme inline` 把令牌值内联进了工具类，在它之后覆盖 `--font-hand` 无效。到 `src/styles/looseleaf.css` 的 `@theme inline` 块里把令牌改成 `var(--ce-font-hand)` 这类间接引用 | research.md F18a |
+| 中文显示的是系统字体，网络面板里找不到字体文件请求 | 直接 `@import` 了 npm 包里的 CSS，它用相对路径指向包内文件，构建不会复制。把字体文件复制到 `public/fonts/`，`@font-face` CSS 放到 `src/app/fonts/` 并改用 `/fonts/…` 路径 | research.md F18b |
+| `npx shadcn add` 报 `Request to file:///… failed, reason: not implemented... yet...` | shadcn CLI 4.24 不支持 `file://` 注册表地址。给本地注册表副本起一个 HTTP 服务，命名空间写 `http://127.0.0.1:<端口>/{name}.json` | research.md F18 |
+| `next build` 报 `This regular expression flag is only available when targeting 'es2018' or later` | `tsconfig.json` 的编译目标是脚手架默认的 `ES2017`，Looseleaf 用了正则 `s` 标志。改成 `"target": "ES2018"` | research.md F18 |
+| `next build` 在 Windows 上崩溃，退出码 `3221226505` | 样张里出现在脚手架默认布局还在的时候：它用 `next/font/google` 加载 Geist，构建时要联网取字体。本站的布局不用 `next/font/google` | research.md F18 |
+| 构建通过，但 `react-hooks/exhaustive-deps` 有 3 条警告 | 来自 Looseleaf 自带的 `src/lib/ink/react/hooks.ts` 与 `provider.tsx`，不是本站代码。M1 配置 lint 时对 `src/lib/ink/**` 关掉这条规则 | research.md F18 |
+| `pnpm exec playwright install chromium` 超过 10 分钟没完成 | 默认从境外地址下载。截图不依赖它：用 `chromium.launch({ executablePath })` 指向本机已装的 Chrome 或 Edge | research.md F20 |
+| Git Bash 里用 heredoc 写含 `${…}` 和反引号的脚本，运行时报语法错误 | shell 会先解释这些字符。含模板字符串的脚本用编辑器写成文件，不要用 heredoc | 本机实测 |

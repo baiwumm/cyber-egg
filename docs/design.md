@@ -20,15 +20,19 @@
 
 版本号取自 2026-12-24 的 npmmirror（F16），落地时以 lockfile 为准。
 
-### 1.1 工具链待验证矩阵（M0）
+### 1.1 工具链验证结果
 
-| 组合 | 风险 | 不兼容时的处置 |
+2026-12-24 在首页样张上实测（research.md F18）。样张环境：Next 15.5.31、React 19.3.1、Tailwind 4.3.5、TypeScript 5.9.3、ESLint 9.39.4、pnpm 12.11.2、Node 24.15。
+
+| 组合 | 结论 | 依据 |
 | --- | --- | --- |
-| TypeScript 7.1 与 Next 15.5 | TypeScript 最新主版本与 Next 15 的类型检查、`next build` 是否兼容没有验证 | 钉到 Next 15.5 官方支持的 TypeScript 版本 |
-| ESLint 10 与 `eslint-config-next` | 后者对 ESLint 主版本有要求 | 钉到 `eslint-config-next` 声明支持的版本，`no-console` 仍设为 error |
-| React 19.3 与 Looseleaf | Looseleaf 声明 `^19.3`，理论上兼容 | 以样张能否正常渲染为准 |
-| Looseleaf 的内联 `<style>` 与静态导出 | 纸纹样式依赖 React 19 的样式提升，静态导出下是否完整输出需要验证 | M0 做样张时在 `out/` 里检查一次，M3 首次部署后在线上再核对 |
-| EdgeOne 构建环境读取 `packageManager` 字段 | 决定是否自动用 pnpm 12 | 在控制台手动指定包管理器与版本 |
+| TypeScript 5.9 与 Next 15.5 | 可用。编译目标要设为 `ES2018` 以上 | 脚手架默认 `ES2017`，Looseleaf 用了正则的 `s` 标志，类型检查报错；改成 `ES2018` 后通过 |
+| TypeScript 7.1 与 Next 15.5 | 没有测，不采用 | 脚手架自带 5.9，没有理由换到未验证的大版本 |
+| ESLint 9 与 `eslint-config-next` 15.5 | 可用，只产生警告 | Looseleaf 自带的 `src/lib/ink/` 里有 3 条 `react-hooks/exhaustive-deps` 警告，不阻断构建。margin 用的 ESLint 10 与它的兼容性没有测 |
+| React 19.3.1 与 Looseleaf | 可用 | `create-next-app@15.5.31` 默认装 React 19.1.0，低于 Looseleaf 声明的 `^19.3`，要手动升到 19.3.1 |
+| Looseleaf 的内联样式与静态导出 | 可用 | `output: "export"` 构建通过，桌面底色、纸纹、手绘线条在静态产物的截图里都正常 |
+| `create-next-app` 的默认布局 | 要改 | 默认布局用 `next/font/google` 加载 Geist 字体，构建时联网取字体。去掉之后构建才稳定 |
+| EdgeOne 构建环境读取 `packageManager` 字段 | 没有测 | M3 首次部署时确认 |
 
 ## 2. 架构与数据流
 
@@ -66,7 +70,7 @@ data/
   verification.json         # CI 周快照
 docs/
 public/
-  fonts/                    # Kevin Sans；中文字体若用本地文件也放这里
+  fonts/                    # 中文字体分片（wenkai/ 或 zcool/），由构建脚本从 npm 包复制
   posters/                  # 邀请海报（压缩后）
 scripts/
   githooks/pre-commit       # 快子集门禁（pnpm hooks 启用）
@@ -77,6 +81,9 @@ src/
     layout.tsx              # <html lang="zh-CN">、Providers、页脚披露
     providers.tsx           # InkProvider + TooltipProvider + Toaster，各挂一次
     page.tsx                # 首页卡片墙
+    globals.css             # 两行：引入 looseleaf.css 与 fonts.css
+    fonts.css               # 中文字体候选与 --ce-font-* 字体栈（design.md §5）
+    fonts/                  # 中文字体的 @font-face 声明（指向 /fonts/ 下的文件）
     about/page.tsx          # 关于页
     p/[slug]/page.tsx       # 详情页（generateStaticParams）
     not-found.tsx
@@ -94,7 +101,9 @@ src/
     requirements.ts         # 门槛标签显示名
     ink/                     # Looseleaf 的绘制引擎（recipes、art、react 绑定），随主题落盘
   styles/
-    globals.css             # Looseleaf 主题、字体、令牌覆盖层
+    looseleaf.css           # Looseleaf 原版样式表（复制来的），只改过三个字体令牌
+    fonts.css               # Kevin Sans 与 IBM Plex Mono 的声明（复制来的）
+    fonts/                  # KevinSans-Regular.woff2、KevinSans-Bold.woff2
 next.config.ts              # output: 'export'、trailingSlash、images
 components.json             # shadcn 配置，含 @looseleaf 注册表
 edgeone.json                # EdgeOne 构建输出目录与响应头
@@ -144,12 +153,36 @@ Looseleaf 只带拉丁字体（F6），本站正文是中文，需要三种来�
 | 等宽 | IBM Plex Mono | `@fontsource/ibm-plex-mono` | 邀请码等需要等宽的内容 |
 | 中文 | 候选见 ui-spec.md §4，首选 `lxgw-wenkai-screen-webfont` | npm 包，分片随构建产物自托管 | 汉字 |
 
-字体栈的写法：把 Looseleaf 默认回退里的 `"Bradley Hand", cursive` 换成中文字体和系统无衬线字体，例如 `--font-hand: "Kevin Sans Hand", "Kevin Sans", "LXGW WenKai Screen", "PingFang SC", "Microsoft YaHei", sans-serif`。原因是通用族 `cursive` 在不同系统上落到不同字体，中文显示会不可控。
+字体栈的写法：把 Looseleaf 默认字体栈里的 `"Bradley Hand", cursive` 换成中文字体和系统无衬线字体，例如 `"Kevin Sans Hand", "Kevin Sans", "LXGW WenKai Screen", "PingFang SC", "Microsoft YaHei", sans-serif`。原因是通用族 `cursive` 在不同系统上落到不同字体，中文显示会不可控。
+
+**字体栈必须改在 Looseleaf 样式表的 `@theme inline` 块里，不能在别处覆盖变量**（research.md F18）。`@theme inline` 会把令牌的值原样展开进工具类：`--font-hand` 定义成什么，`.font-hand` 这个类里就是什么字面量。在它之后再写一句 `--font-hand: …`，`.font-hand` 仍然是原来的字体栈。跑通的做法是把样式表里的三个令牌改成间接引用：
+
+```css
+/* src/styles/looseleaf.css 的 @theme inline 块内 */
+--font-hand: var(--ce-font-hand);
+--font-script: var(--ce-font-script);
+--font-type: var(--ce-font-type);
+```
+
+```css
+/* src/app/fonts.css */
+:root,
+[data-font="wenkai"] {
+  --cjk: "LXGW WenKai Screen", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+:root,
+[data-font] {
+  --ce-font-hand: "Kevin Sans Hand", "Kevin Sans", var(--cjk);
+  --ce-font-script: "Kevin Sans Script", "Kevin Sans", var(--cjk);
+  --ce-font-type: "Kevin Sans Type", "Kevin Sans", var(--cjk);
+}
+```
 
 三条规则：
 
 - 数字始终由 Kevin Sans 渲染，它在栈里排在中文之前，数字等宽靠它的 Type 角色与 `ll-num`。
-- 中文字体要单独写 `@font-face` 的 `size-adjust`、`ascent-override`、`descent-override`，与 Kevin Sans 同角色的视觉大小对齐。具体数值由 M0 样张确定后写进 ui-spec.md §4。
+- 中文字体的 `@font-face` CSS 放在 `src/app/fonts/` 下由构建工具处理，字体文件放在 `public/fonts/` 并用绝对路径 `/fonts/…` 引用。不要直接 `@import` npm 包里的 CSS：那些 CSS 用相对路径指向包内的字体文件，构建工具不会把它们复制进产物，声明还在、文件却加载不到（F18）。
+- 中文字体与 Kevin Sans 的视觉大小对齐（`size-adjust` 等）在字体选定后再调，数值写进 ui-spec.md §4.4。
 - 中文分片靠 `unicode-range` 按需加载，不做预加载。预加载的只有 Kevin Sans 的两个字重。
 
 字体全部自托管，不从 github.io 或任何第三方 CDN 拉（D3、F6）。
@@ -158,14 +191,34 @@ Looseleaf 只带拉丁字体（F6），本站正文是中文，需要三种来�
 
 ### 6.1 安装
 
-`components.json` 加注册表后用 shadcn CLI 按需安装：
+分两步，两步的做法不同（research.md F18）：
 
-```bash
-npx shadcn@latest add @looseleaf/looseleaf-theme   # 主题：令牌、字体声明、ink 引擎
-npx shadcn@latest add @looseleaf/card @looseleaf/badge …
+**组件**用 shadcn CLI 从注册表安装。注册表在 github.io 上，国内访问不稳，所以从本地克隆建一份本地副本，把 `components.json` 的命名空间指向它。注意 shadcn CLI 4.24 不接受 `file://` 形式的地址，本地副本要改用 CLI 支持的方式提供（例如用 `python -m http.server` 起一个本地静态服务，命名空间写成 `http://127.0.0.1:<端口>/{name}.json`）。M1 搭脚手架时确认这一步。
+
+```json
+{ "registries": { "@looseleaf": "http://127.0.0.1:4873/{name}.json" } }
 ```
 
-注册表托管在 github.io，国内访问不稳。备选做法是从本地克隆 `E:\personal-project\looseleaf\public\r\` 里的 JSON 文件安装（shadcn CLI 接受本地路径）。M0 确认哪条路可用，写进 toolchain-quirks.md。
+```bash
+npx shadcn@4.24.1 add @looseleaf/card @looseleaf/badge @looseleaf/avatar …
+```
+
+**主题样式表**直接从本地克隆复制原版文件，不从注册表的 `css` 字段拼：
+
+```text
+looseleaf/src/styles/looseleaf.css   → src/styles/looseleaf.css
+looseleaf/src/styles/fonts.css       → src/styles/fonts.css
+looseleaf/src/styles/fonts/*.woff2   → src/styles/fonts/
+```
+
+原因：注册表条目的 `css` 字段只收录了可覆盖的那部分规则，不含基础调色板（`--ll-desk`、`--ll-paper`、`--ll-ink`、`--ll-marker` 等）。只靠它拼出来的样式表里这些变量没有定义，页面是白底，所有取颜色的地方都回退成黑色实心块（F18）。
+
+`src/app/globals.css` 只需两行：
+
+```css
+@import "../styles/looseleaf.css"; /* 内部已导入 tailwindcss、tw-animate-css 和字体声明 */
+@import "./fonts.css";             /* 中文字体与字体栈，见 §5 */
+```
 
 ### 6.2 根接线
 
@@ -191,7 +244,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 ### 6.3 约束
 
 - `InkProvider`、`TooltipProvider`、`Toaster` 各挂一次，都在 `Providers` 里（F8）。
-- 主题令牌的调整只写在 `globals.css` 的 `:root` 覆盖层里改 `--ll-*`，不改 `src/components/ui/` 与 `src/lib/ink/`。
+- 主题令牌的调整只写在 `globals.css` 引入的 `fonts.css` 里（字体栈），或在 `src/styles/looseleaf.css` 的 `:root` 处改 `--ll-*`；`src/lib/ink/` 是绘制引擎，不改。
 - 卡片用平切边（`cut`）。撕边、毛边需要浏览器测量或 `patterns`，21 张卡片的首页不值得为此付出首屏成本（F8）。详情页的海报可以用。
 - 种子只用 `seed` 属性传稳定字符串（如 slug），保证服务端与客户端画得一样。
 - 表格一律用它的 `Table`，自己不往 `tr` 里塞 `<svg>`。

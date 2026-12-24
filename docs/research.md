@@ -108,3 +108,15 @@
 | # | 事实 | 落点 |
 | --- | --- | --- |
 | F17 | `baiwumm.com` 已在腾讯云完成备案（作者 2026-12-24 确认），计划使用子域名 `egg.baiwumm.com`。博客站点是 `https://www.baiwumm.com`（margin 仓库的 `SITE.website`） | D4、D24；launch-runbook.md §2 |
+
+## 10. 首页样张实测（F18–F20）
+
+取证日期 2026-12-24。样张工程在 `E:\personal-project\cyber-egg-sample`（临时目录，不入库），截图在 `docs/images/home-sample-*.jpg`。
+
+| # | 事实 | 落点 |
+| --- | --- | --- |
+| F18 | Looseleaf 接入的四个实测结论。① `create-next-app@15.5.31` 默认装 React 19.1.0，低于 Looseleaf 声明的 `^19.3`，要手动升到 19.3.1。② 脚手架的 `tsconfig.json` 编译目标是 `ES2017`，Looseleaf 的 `src/lib/ink/paper/faces.ts` 用了正则 `s` 标志，类型检查报错，改成 `ES2018` 后通过。③ shadcn CLI 4.24.1 不接受 `file://` 形式的注册表地址（报 `not implemented... yet`）。④ 注册表条目 `looseleaf-theme.json` 的 `css` 字段不含基础调色板：`:root` 下没有 `--ll-desk`、`--ll-paper`、`--ll-ink`、`--ll-marker`，这些也不在它的 `cssVars` 里。只用注册表的 `css` 拼出的样式表会让页面变成白底，取不到颜色的地方回退成黑色实心块。改用本地克隆里的原版 `src/styles/looseleaf.css` 后显示正常 | design.md §1.1、§6.1 |
+| F18a | `@theme inline` 会把令牌值内联进工具类：`--font-hand` 的值原样出现在 `.font-hand { font-family: … }` 里。在它之后覆盖 `--font-hand` 不起作用。把样式表里的令牌改成 `var(--ce-font-hand)` 这样的间接引用后，`.font-hand` 变成 `font-family: var(--ce-font-hand)`，才可以切换 | design.md §5 |
+| F18b | 直接 `@import` 中文字体 npm 包里的 CSS 行不通：那些 CSS 用相对路径指向包内的字体文件，构建产物里只有 `@font-face` 声明，没有一个字体文件。可行的做法是把字体文件复制到 `public/fonts/`，把 `@font-face` CSS 复制到 `src/app/fonts/` 并把路径改成 `/fonts/…` | design.md §5 |
+| F19 | 两个中文字体包的形态。霞鹜文楷屏幕版（`lxgw-wenkai-screen-webfont` 1.7.0）：`lxgwwenkaiscreen.css` 含 97 个分片声明，每个分片按 `unicode-range` 划定字符范围，页面只下载用到的分片，磁盘上合计约 4.9 MB；只有常规字重，粗体由浏览器模拟。包内附带 OFL.txt，而 npm 元数据写的许可证是 MIT，以包内文件为准。站酷快乐体（`@fontsource/zcool-kuaile` 5.3.1）：简体中文是一个完整文件，约 1.5 MB，没有分片；只有 400 一个字重，粗体由浏览器模拟 | ui-spec.md §4.3 |
+| F20 | 样张构建与运行数据：静态导出成功；首页首屏 JS 448 kB（未压缩），其中共享部分 103 kB；页面加载无控制台报错。首页样张含 21 张卡片，桌面 1280px 三列、手机 390px 单列。截图用的是本机 Chrome，因为 Playwright 1.66.1 要求的浏览器版本（`chromium_headless_shell-1260`）本机没有，而下载它超过了 10 分钟 | requirements.md NFR-01 的性能基线；toolchain-quirks.md |
