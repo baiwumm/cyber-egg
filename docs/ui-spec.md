@@ -7,8 +7,8 @@
 ## 1. 基准与适用范围
 
 - 视觉体系是 Looseleaf 的「桌面上的纸」：页面是墨绿色书布桌面，内容是贴在上面的纸片，线条手绘，填色是实色。
-- 基准分两层。第一层是 Looseleaf 本身的样式，已定。第二层是中文字体与它在混排里的大小，由 M0 的样张选定（§13，D16）。
-- 本文写明的数值分两种：标「原值」的是 Looseleaf 令牌，不在这里改；标「待定」的等 M0 样张后填写。填写之前，页面代码按 design.md §5 的首选方案接入，数值不自行另定。
+- 基准分两层。第一层是 Looseleaf 本身的样式，已定。第二层是中文字体与它在混排里的大小，M0 样张已选定（§4.3、§13，D16、D25）。
+- 本文写明的数值分两种：标「原值」的是 Looseleaf 令牌，不在这里改；标「待定」的等 M1 补填。填写之前，页面代码按 design.md §5 已定的字体栈接入，数值不自行另定。
 - 没有暗色模式（F7）。样式只写浅色一套。
 
 ## 2. 设计语言总纲
@@ -72,30 +72,34 @@ Kevin Sans 只有拉丁字形（F6）。Looseleaf 的字体栈回退到 `"Bradle
 
 中文按 Hand 和 Script 两个角色各注册一份 `@font-face`，用 `size-adjust`、`ascent-override`、`descent-override` 调到与 Kevin Sans 同角色的视觉大小一致。
 
-### 4.3 候选（M0 样张并排比较）
+### 4.3 选定结果（M0 样张）
 
-| 候选 | 包 | 特点 | 初步判断 |
+作者 2026-12-24 选定**霞鹜文楷 屏幕版**（`lxgw-wenkai-screen-webfont` 1.7.0，D25）。样张对比过的三个候选：
+
+| 候选 | 包 | 特点 | 结论 |
 | --- | --- | --- | --- |
-| 霞鹜文楷 屏幕版 | `lxgw-wenkai-screen-webfont` 1.7.0 | 楷体手写感，笔画均匀。97 个分片按需加载，合计约 4.9 MB；只有常规字重，粗体由浏览器模拟。许可证以包内的 OFL.txt 为准 | 首选。气质最接近单线手写体，正文可读 |
-| 站酷快乐体 | `@fontsource/zcool-kuaile` 5.3.1 | 圆头、活泼。简体中文是单个约 1.5 MB 的文件，没有分片；只有 400 一个字重，粗体由浏览器模拟 | 备选。标题好看，正文偏跳 |
-| 系统字体 | 无 | 楷体或系统 sans 的系统回退 | 对照组，不作为正式选项 |
+| 霞鹜文楷 屏幕版 | `lxgw-wenkai-screen-webfont` 1.7.0 | 楷体手写感，笔画均匀。97 个分片按需加载，合计约 4.9 MB；只有常规字重，粗体由浏览器模拟。许可证以包内的 OFL.txt 为准 | **选定** |
+| 站酷快乐体 | `@fontsource/zcool-kuaile` 5.3.1 | 圆头、活泼。简体中文是单个约 1.5 MB 的文件，没有分片；只有 400 一个字重，粗体由浏览器模拟 | 未采用 |
+| 系统字体 | 无 | 楷体或系统 sans 的系统回退 | 对照组 |
 
 比较维度：与 Kevin Sans 混排时的大小和笔画重量是否一致；正文 17px 的可读性；手机上的渲染；首屏多出的字体字节。
 
-两种中文字体都只有常规字重，而 Looseleaf 的标题、标签和按钮用的是粗体，所以中文粗体是浏览器模拟出来的，笔画会比 Kevin Sans 的真粗体显得偏细或发糊。选定字体后要看一眼这个效果能否接受（research.md F19）。
+选定的字体只有常规字重，而 Looseleaf 的标题、标签和按钮用的是粗体，所以中文粗体是浏览器模拟出来的，笔画会比 Kevin Sans 的真粗体显得偏细或发糊（research.md F19）。这是所选字体在样张里可见的形态。
 
-样张截图在 `docs/images/`：`home-sample-font-compare.jpg` 是三种字体同一张卡片的并排对比，`home-sample-<字体>-desktop.jpg` 与 `home-sample-<字体>-mobile.jpg` 是桌面和手机的首屏。
+样张截图在 `docs/images/`：`home-sample-font-compare.jpg` 是三种字体同一张卡片的并排对比，`home-sample-<字体>-desktop.jpg` 与 `home-sample-<字体>-mobile.jpg` 是桌面和手机的首屏（文件名里的字体取 `wenkai`、`zcool`、`system`）。
 
-### 4.4 待定数值（M0 填写）
+### 4.4 字体数值
 
 | 项 | 值 |
 | --- | --- |
-| 选定的中文字体 | 待定 |
-| `--font-hand` 最终字体栈 | 待定 |
-| `--font-script` 最终字体栈 | 待定 |
-| 中文字体 Hand 角色的 `size-adjust` / `ascent-override` / `descent-override` | 待定 |
-| 中文字体 Script 角色的同上三项 | 待定 |
-| 首屏字体字节 | 待定 |
+| 选定的中文字体 | 霞鹜文楷 屏幕版（`lxgw-wenkai-screen-webfont` 1.7.0） |
+| 中文字体的字体栈（`--cjk`） | `"LXGW WenKai Screen", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif` |
+| Hand 角色的字体栈（`--ce-font-hand`） | `"Kevin Sans Hand", "Kevin Sans", var(--cjk)` |
+| Script 角色的字体栈（`--ce-font-script`） | `"Kevin Sans Script", "Kevin Sans", var(--cjk)` |
+| Type 角色的字体栈（`--ce-font-type`） | `"Kevin Sans Type", "Kevin Sans", var(--cjk)` |
+| 中文字体 Hand 角色的 `size-adjust` / `ascent-override` / `descent-override` | 待定，M1 调字体栈时填写 |
+| 中文字体 Script 角色的同上三项 | 待定，M1 调字体栈时填写 |
+| 首屏字体字节 | 待定，M1 构建后实测 |
 
 ## 5. 字号与行高
 
@@ -320,6 +324,8 @@ M0 的流程：
 1. 用真实技术栈搭出首页样张，内容是文章里的真实条目。
 2. 中文字体按 §4.3 出 2 到 3 个候选并排，桌面和手机两种宽度。
 3. 截图存入 `docs/images/`，文件名带候选名与宽度。
-4. 作者选定一个。选定的截图就是视觉基准，§4.4 的待定数值同时填写。
+4. 作者选定一个。选定的截图就是视觉基准，§4.4 的数值随即填写，需要调参或实测的项在 M1 补填。
+
+2026-12-24 完成：作者选定霞鹜文楷屏幕版（D25）。视觉基准是 `docs/images/home-sample-wenkai-desktop.jpg` 与 `home-sample-wenkai-mobile.jpg`。
 
 基准定了以后：UI 改动与基准不一致又没有说明的，视为未完成；确需调整基准时，改完更新截图并在提交说明里写明原因。

@@ -4,9 +4,9 @@
 | --- | --- |
 | 项目代号 | Cyber Egg（仓库 `baiwumm/cyber-egg`，域名 `egg.baiwumm.com`） |
 | 文档版本 | **v1.0**（2026-12-24，文档先行；仓库内尚无代码，命令与目录均为规划） |
-| 项目状态 | 需求与设计定稿，等待开工指令；里程碑 M0 未开始（§7） |
+| 项目状态 | 需求与设计定稿；M0 样张已完成、中文字体已选定（D25），M0 余下的 GitHub runner 验证待做（§7） |
 | 内容源 | 博客文章《AI 平台积分盘点：签到、邀请奖励能领多少》（`E:\personal-project\margin\src\data\blog\r7x2m9qk\index.md`，数据截至 2026-12-22，事实见 research.md F3）。这是作者本机的路径，换机器时从 margin 仓库的同一路径取 |
-| UI 基准 | Looseleaf 组件库 + M0 样张选定的中文字体（D16）；规范见 [ui-spec.md](ui-spec.md) |
+| UI 基准 | Looseleaf 组件库 + 霞鹜文楷屏幕版（D16、D25）；规范见 [ui-spec.md](ui-spec.md) |
 | 配套文件 | [design.md](design.md) · [ui-spec.md](ui-spec.md) · [data-contract.md](data-contract.md) · [ci-verification.md](ci-verification.md) · [decisions.md](decisions.md) · [research.md](research.md) · [toolchain-quirks.md](toolchain-quirks.md) · [launch-runbook.md](launch-runbook.md) |
 
 ## 0. 一句话

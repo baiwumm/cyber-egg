@@ -70,7 +70,7 @@ data/
   verification.json         # CI 周快照
 docs/
 public/
-  fonts/                    # 中文字体分片（wenkai/ 或 zcool/），由构建脚本从 npm 包复制
+  fonts/                    # 中文字体分片（wenkai/），由构建脚本从 npm 包复制
   posters/                  # 邀请海报（压缩后）
 scripts/
   githooks/pre-commit       # 快子集门禁（pnpm hooks 启用）
@@ -82,7 +82,7 @@ src/
     providers.tsx           # InkProvider + TooltipProvider + Toaster，各挂一次
     page.tsx                # 首页卡片墙
     globals.css             # 两行：引入 looseleaf.css 与 fonts.css
-    fonts.css               # 中文字体候选与 --ce-font-* 字体栈（design.md §5）
+    fonts.css               # 中文字体与 --ce-font-* 字体栈（design.md §5）
     fonts/                  # 中文字体的 @font-face 声明（指向 /fonts/ 下的文件）
     about/page.tsx          # 关于页
     p/[slug]/page.tsx       # 详情页（generateStaticParams）
@@ -151,7 +151,7 @@ Looseleaf 只带拉丁字体（F6），本站正文是中文，需要三种来�
 | --- | --- | --- | --- |
 | 拉丁字母与数字 | Kevin Sans，按 Hand / Script / Type 三个角色注册 | 从 Looseleaf 仓库的 `public/fonts/` 复制两个 woff2，按它自带的 `kevin-sans.css` 注册（MIT）。作者本机有一份克隆在 `E:\personal-project\looseleaf`，换机器从上游 `https://github.com/kevintngo/looseleaf` 取 | 拉丁字母、数字、标点 |
 | 等宽 | IBM Plex Mono | `@fontsource/ibm-plex-mono` | 邀请码等需要等宽的内容 |
-| 中文 | 候选见 ui-spec.md §4，首选 `lxgw-wenkai-screen-webfont` | npm 包，分片随构建产物自托管 | 汉字 |
+| 中文 | 霞鹜文楷 屏幕版（`lxgw-wenkai-screen-webfont` 1.7.0，D25） | npm 包，97 个分片按需加载，自托管 | 汉字 |
 
 字体栈的写法：把 Looseleaf 默认字体栈里的 `"Bradley Hand", cursive` 换成中文字体和系统无衬线字体，例如 `"Kevin Sans Hand", "Kevin Sans", "LXGW WenKai Screen", "PingFang SC", "Microsoft YaHei", sans-serif`。原因是通用族 `cursive` 在不同系统上落到不同字体，中文显示会不可控。
 
@@ -182,7 +182,7 @@ Looseleaf 只带拉丁字体（F6），本站正文是中文，需要三种来�
 
 - 数字始终由 Kevin Sans 渲染，它在栈里排在中文之前，数字等宽靠它的 Type 角色与 `ll-num`。
 - 中文字体的 `@font-face` CSS 放在 `src/app/fonts/` 下由构建工具处理，字体文件放在 `public/fonts/` 并用绝对路径 `/fonts/…` 引用。不要直接 `@import` npm 包里的 CSS：那些 CSS 用相对路径指向包内的字体文件，构建工具不会把它们复制进产物，声明还在、文件却加载不到（F18）。
-- 中文字体与 Kevin Sans 的视觉大小对齐（`size-adjust` 等）在字体选定后再调，数值写进 ui-spec.md §4.4。
+- 中文字体与 Kevin Sans 的视觉大小对齐（`size-adjust` 等）在 M1 调字体栈时定，数值写进 ui-spec.md §4.4。
 - 中文分片靠 `unicode-range` 按需加载，不做预加载。预加载的只有 Kevin Sans 的两个字重。
 
 字体全部自托管，不从 github.io 或任何第三方 CDN 拉（D3、F6）。
@@ -278,7 +278,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 | `tailwindcss`、`@tailwindcss/postcss` | 样式 | 运行时 |
 | `radix-ui`、`class-variance-authority`、`clsx`、`tailwind-merge`、`lucide-react`、`sonner`、`tw-animate-css` | Looseleaf 组件的依赖 | 运行时 |
 | `@fontsource/ibm-plex-mono` | 等宽字体 | 运行时 |
-| `lxgw-wenkai-screen-webfont`（或 M0 选定的中文字体包） | 中文字体 | 运行时 |
+| `lxgw-wenkai-screen-webfont`（霞鹜文楷 屏幕版，D25） | 中文字体 | 运行时 |
 | `zod` | 数据校验 | 运行时 |
 | `qrcode.react` | 二维码 SVG | 运行时 |
 | `eslint`、`eslint-config-next` 及所需插件 | Lint | 开发 |
