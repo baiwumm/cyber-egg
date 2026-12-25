@@ -98,15 +98,18 @@ jobs:
           set +e
           R="baiwumm/cyber-egg"
           SHA="$(git rev-parse HEAD)"
-          echo "1 建分支:"; gh api repos/$R/git/refs -f ref=refs/heads/m0-token-probe-2 -f sha=$SHA 2>&1 | head -3; echo "rc=$?"
-          echo "2 推空提交:"
+          echo "1 建分支:"; gh api repos/$R/git/refs -f ref=refs/heads/m0-token-probe-3 -f sha=$SHA 2>&1 | head -c 120; echo
           git config user.name "m0-probe"
           git config user.email "actions@example.invalid"
-          git switch -c m0-token-probe-2 2>/dev/null || git switch m0-token-probe-2
+          git switch -c m0-token-probe-3 2>/dev/null || git switch m0-token-probe-3
           echo "probe" > .m0-probe.tmp
-          git add .m0-probe.tmp && git commit -m "chore: m0 probe 2" >/dev/null 2>&1
-          git push origin m0-token-probe-2 2>&1 | head -3; echo "rc=$?"
-          echo "3 建 PR:"; gh pr create --base main --head m0-token-probe-2 --title "m0 probe 2" --body "权限探测，自动关闭" 2>&1 | head -3; echo "rc=$?"
-          echo "4 关 PR:"; gh pr close m0-token-probe-2 --delete-branch 2>&1 | head -2; echo "rc=$?"
-          echo "5 建 Issue:"; gh issue create --title "m0 probe 2" --body "权限探测，自动关闭" 2>&1 | head -3; echo "rc=$?"
-          echo "6 关 Issue:"; gh issue close $(gh issue list --search "m0 probe 2 in:title" --json number --jq '.[0].number' 2>/dev/null) 2>&1 | head -2; echo "rc=$?"
+          git add .m0-probe.tmp && git commit -m "chore: m0 probe 3" >/dev/null 2>&1
+          echo "2 推提交:"; git push origin m0-token-probe-3 2>&1 | head -3
+          echo "3 建 PR:"; gh pr create --base main --head m0-token-probe-3 --title "m0 probe 3" --body "权限探测，自动关闭" 2>&1 | head -2
+          PR_NUM="$(gh pr list --head m0-token-probe-3 --state open --json number --jq '.[0].number' 2>/dev/null)"
+          echo "4 关 PR #$PR_NUM:"; [ -n "$PR_NUM" ] && gh pr close "$PR_NUM" 2>&1 | head -2
+          echo "5 建 Issue:"; ISSUE_URL="$(gh issue create --title "m0 probe 3" --body "权限探测，自动关闭" 2>&1)"; echo "$ISSUE_URL"
+          ISSUE_NUM="${ISSUE_URL##*/}"
+          sleep 3
+          echo "6 关 Issue #$ISSUE_NUM:"; [ -n "$ISSUE_NUM" ] && gh issue close "$ISSUE_NUM" 2>&1 | head -2
+          echo "7 删分支:"; gh api -X DELETE repos/$R/git/refs/heads/m0-token-probe-3 2>&1 | head -2
