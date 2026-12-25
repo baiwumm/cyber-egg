@@ -1,0 +1,112 @@
+# M0 临时探测工作流（ci-verification.md §14 第 1–4 项）。
+# 手动触发一次，结论回写 docs 后整个文件连同 scripts/m0-probe-*.mjs 一起删除。
+name: m0-probe (临时)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  sites:
+    name: 21 个条目 page + browser 探测
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 安装 Playwright 与 chromium
+        run: |
+          npm init -y >/dev/null 2>&1
+          npm i --no-fund --no-audit playwright@1.66.1
+          npx playwright install --with-deps chromium
+      - name: 探测
+        run: node scripts/m0-probe-sites.mjs
+      - name: 报告
+        run: cat m0-report-sites.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m0-sites-report
+          path: m0-report-sites.json
+          retention-days: 14
+
+  model:
+    name: 模型接口与端到端提取复测
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HMS_API_KEY: ${{ secrets.HMS_API_KEY }}
+      LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+      LLM_MODEL: ${{ vars.LLM_MODEL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/m0-probe-model.mjs
+      - name: 报告
+        run: cat m0-report-model.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m0-model-report
+          path: m0-report-model.json
+          retention-days: 14
+
+  # 测仓库默认令牌权限：不给 permissions 块，逐步尝试并记录成败
+  token-default:
+    name: GITHUB_TOKEN 默认权限
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: 逐步试探
+        run: |
+          set +e
+          R="baiwumm/cyber-egg"
+          SHA="$(git rev-parse HEAD)"
+          echo "1 建分支:"; gh api repos/$R/git/refs -f ref=refs/heads/m0-token-probe -f sha=$SHA 2>&1 | head -3; echo "rc=$?"
+          echo "2 推空提交:"
+          git config user.name "m0-probe"
+          git config user.email "actions@example.invalid"
+          git switch -c m0-token-probe 2>/dev/null || git switch m0-token-probe
+          echo "probe" > .m0-probe.tmp
+          git add .m0-probe.tmp && git commit -m "chore: m0 probe" >/dev/null 2>&1
+          git push origin m0-token-probe 2>&1 | head -3; echo "rc=$?"
+          echo "3 建 PR:"; gh pr create --base main --head m0-token-probe --title "m0 probe" --body "权限探测，自动关闭" 2>&1 | head -3; echo "rc=$?"
+          echo "4 关 PR:"; gh pr close m0-token-probe 2>&1 | head -2; echo "rc=$?"
+          echo "5 建 Issue:"; gh issue create --title "m0 probe" --body "权限探测，自动关闭" 2>&1 | head -3; echo "rc=$?"
+          echo "6 关 Issue:"; gh issue close $(gh issue list --search "m0 probe in:title" --json number --jq '.[0].number' 2>/dev/null) 2>&1 | head -2; echo "rc=$?"
+          echo "7 删分支:"; git push origin --delete m0-token-probe 2>&1 | head -2; echo "rc=$?"
+
+  # 测显式声明 write 权限后能否做同样的事（M2 verify.yml 需要的口径）
+  token-declared:
+    name: GITHUB_TOKEN 声明 write 权限
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: 逐步试探
+        run: |
+          set +e
+          R="baiwumm/cyber-egg"
+          SHA="$(git rev-parse HEAD)"
+          echo "1 建分支:"; gh api repos/$R/git/refs -f ref=refs/heads/m0-token-probe-2 -f sha=$SHA 2>&1 | head -3; echo "rc=$?"
+          echo "2 推空提交:"
+          git config user.name "m0-probe"
+          git config user.email "actions@example.invalid"
+          git switch -c m0-token-probe-2 2>/dev/null || git switch m0-token-probe-2
+          echo "probe" > .m0-probe.tmp
+          git add .m0-probe.tmp && git commit -m "chore: m0 probe 2" >/dev/null 2>&1
+          git push origin m0-token-probe-2 2>&1 | head -3; echo "rc=$?"
+          echo "3 建 PR:"; gh pr create --base main --head m0-token-probe-2 --title "m0 probe 2" --body "权限探测，自动关闭" 2>&1 | head -3; echo "rc=$?"
+          echo "4 关 PR:"; gh pr close m0-token-probe-2 --delete-branch 2>&1 | head -2; echo "rc=$?"
+          echo "5 建 Issue:"; gh issue create --title "m0 probe 2" --body "权限探测，自动关闭" 2>&1 | head -3; echo "rc=$?"
+          echo "6 关 Issue:"; gh issue close $(gh issue list --search "m0 probe 2 in:title" --json number --jq '.[0].number' 2>/dev/null) 2>&1 | head -2; echo "rc=$?"
